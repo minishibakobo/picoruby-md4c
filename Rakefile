@@ -11,6 +11,17 @@ task :picoruby do
   next if `git -C #{PICORUBY_DIR} rev-parse HEAD 2>/dev/null`.strip == PICORUBY_COMMIT
 
   rm_rf PICORUBY_DIR
+  source = ENV["PICORUBY_SOURCE"].to_s
+  unless source.empty?
+    raise "PICORUBY_SOURCE is not at #{PICORUBY_COMMIT}" unless `git -C #{source} rev-parse HEAD`.strip == PICORUBY_COMMIT
+
+    mkdir_p PICORUBY_DIR
+    (Dir.children(source) - ["build"]).each do |name|
+      sh "cp", (RUBY_PLATFORM.include?("darwin") ? "-cR" : "-R"), File.join(source, name), PICORUBY_DIR
+    end
+    next
+  end
+
   sh "git", "clone", "--quiet", "--no-checkout", "--depth", "1", PICORUBY_REPO, PICORUBY_DIR
   sh "git", "-C", PICORUBY_DIR, "fetch", "--quiet", "--depth", "1", "origin", PICORUBY_COMMIT
   sh "git", "-C", PICORUBY_DIR, "checkout", "--quiet", PICORUBY_COMMIT

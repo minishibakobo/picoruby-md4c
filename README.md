@@ -109,6 +109,9 @@ Fetches PicoRuby at a pinned commit into `vendor/picoruby`, builds a host VM wit
 `to_html` and with md4c's `md2html` built from the same commit (`vendor/md2html`), and requires
 the two outputs to be byte for byte the same.
 
+To use a PicoRuby checkout you already have at the pinned commit instead of cloning, pass its
+path: `PICORUBY_SOURCE=/path/to/picoruby rake test` (copied without its `build/`).
+
 On macOS with Homebrew, the build links OpenSSL: set
 `LIBRARY_PATH="$(brew --prefix openssl@3)/lib"`.
 
