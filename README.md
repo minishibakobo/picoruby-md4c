@@ -48,8 +48,9 @@ Md4c.events("Hello *world*\n")
 | `Md4c.to_html(text, flags = DIALECT_GITHUB, html_flags = 0)` | HTML from `md_html`. `flags` takes `FLAG_*` and `DIALECT_*`, `html_flags` takes `HTML_FLAG_*` |
 | `Md4c.events(text, flags = DIALECT_GITHUB)` | Array of events, in the order md4c calls back. `flags` takes `FLAG_*` and `DIALECT_*` |
 
-`text` is a UTF-8 String; anything else raises `TypeError`. Both methods raise `RuntimeError`
-when md4c fails.
+`text` is a String, passed to md4c byte for byte and read as UTF-8; anything else raises
+`TypeError`. Flags outside an unsigned 32-bit value, or a text longer than 4 GiB, raise
+`ArgumentError`. Both methods raise `RuntimeError` when md4c fails.
 
 ### Events
 
@@ -69,7 +70,7 @@ when md4c fails.
 | `BLOCK_OL` | `tight`, `start`, `delimiter` |
 | `BLOCK_LI` | `task`, `checked` |
 | `BLOCK_H` | `level` |
-| `BLOCK_CODE` | `info`, `lang`, `fence` (`info`, `lang` and `fence` are `nil` for an indented block) |
+| `BLOCK_CODE` | `info`, `lang`, `fence` (`nil` for an indented block) |
 | `BLOCK_TABLE` | `col_count`, `head_row_count`, `body_row_count` |
 | `BLOCK_TH`, `BLOCK_TD` | `align` (`:left`, `:center`, `:right` or `nil`) |
 | `BLOCK_ADMONITION` | `type` |
@@ -81,11 +82,13 @@ when md4c fails.
 | `SPAN_FOOTNOTE_REF` | `id`, `ref_id`, `label` |
 
 Counts and ids are Integers, flags are `true`/`false`, the rest are Strings or `nil`. String
-details are the source text as md4c gives it: entities such as `&amp;` are not decoded.
+details are md4c's attribute text: backslash escapes are resolved, entities such as `&amp;` are
+left as written, and an empty or missing one is `nil`.
 
 ### Constants
 
-All constants are Integers named after md4c's without the `MD_` prefix: `FLAG_*`,
+The event kinds `ENTER_BLOCK`, `LEAVE_BLOCK`, `ENTER_SPAN`, `LEAVE_SPAN` and `TEXT` belong to
+this gem. The other constants are Integers named after md4c's without the `MD_` prefix: `FLAG_*`,
 `DIALECT_COMMONMARK`, `DIALECT_GITHUB`, `BLOCK_*`, `SPAN_*` and `TEXT_*` from
 [md4c.h](https://github.com/mity/md4c/blob/master/src/md4c.h), and `HTML_FLAG_VERBATIM_ENTITIES`,
 `HTML_FLAG_SKIP_UTF8_BOM` and `HTML_FLAG_XHTML` from

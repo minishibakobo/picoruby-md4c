@@ -68,7 +68,10 @@ class SpecTest < Picotest::Test
   def failures(name)
     table = options
     failed = []
-    examples(name).each do |ex|
+    list = examples(name)
+    raise "no examples found in #{name}" if list.empty?
+
+    list.each do |ex|
       opts = ex[:options].split(" ")
       flags = 0
       opts.each do |opt|

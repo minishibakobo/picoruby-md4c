@@ -1,24 +1,31 @@
 require "tmpdir"
 
-PICORUBY_REPO ="https://github.com/picoruby/picoruby.git"
+PICORUBY_REPO = "https://github.com/picoruby/picoruby.git"
 PICORUBY_COMMIT = "d7a38804461d833a97c68fca12c6051a0dcf4e5a"
 PICORUBY_DIR = File.join(__dir__, "vendor", "picoruby")
 TEST_CONFIG = File.join(__dir__, "build_config", "test.rb")
 TEST_VM = File.join(PICORUBY_DIR, "build", "md4c-test", "bin", "picoruby")
 
+def picoruby_complete?(dir)
+  `git -C #{dir} rev-parse HEAD 2>/dev/null`.strip == PICORUBY_COMMIT &&
+    `git -C #{dir} status --porcelain 2>&1`.empty? &&
+    `git -C #{dir} submodule status --recursive 2>&1`.lines.none? { |line| line.start_with?("-") }
+end
+
 desc "fetch PicoRuby at the pinned commit into vendor/picoruby"
 task :picoruby do
-  next if `git -C #{PICORUBY_DIR} rev-parse HEAD 2>/dev/null`.strip == PICORUBY_COMMIT
+  next if picoruby_complete?(PICORUBY_DIR)
+
+  source = ENV["PICORUBY_SOURCE"].to_s
+  raise "PICORUBY_SOURCE is not a complete checkout at #{PICORUBY_COMMIT}" unless source.empty? || picoruby_complete?(source)
 
   rm_rf PICORUBY_DIR
-  source = ENV["PICORUBY_SOURCE"].to_s
   unless source.empty?
-    raise "PICORUBY_SOURCE is not at #{PICORUBY_COMMIT}" unless `git -C #{source} rev-parse HEAD`.strip == PICORUBY_COMMIT
-
     mkdir_p PICORUBY_DIR
     (Dir.children(source) - ["build"]).each do |name|
       sh "cp", (RUBY_PLATFORM.include?("darwin") ? "-cR" : "-R"), File.join(source, name), PICORUBY_DIR
     end
+    sh "git", "-C", PICORUBY_DIR, "checkout", "--quiet", "--", "build/.gitignore"
     next
   end
 
@@ -26,6 +33,7 @@ task :picoruby do
   sh "git", "-C", PICORUBY_DIR, "fetch", "--quiet", "--depth", "1", "origin", PICORUBY_COMMIT
   sh "git", "-C", PICORUBY_DIR, "checkout", "--quiet", PICORUBY_COMMIT
   sh "git", "-C", PICORUBY_DIR, "submodule", "update", "--init", "--depth", "1", "--recursive"
+  raise "vendor/picoruby is incomplete after the fetch" unless picoruby_complete?(PICORUBY_DIR)
 end
 
 desc "build the PicoRuby VM with this gem"

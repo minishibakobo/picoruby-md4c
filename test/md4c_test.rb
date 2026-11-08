@@ -45,6 +45,40 @@ class Md4cTest < Picotest::Test
     assert_equal [Md4c::SPAN_A, { href: "https://example.com", title: nil, autolink: true }], spans[2]
   end
 
+  def test_events_carry_extension_details
+    flags = Md4c::DIALECT_GITHUB | Md4c::FLAG_WIKILINKS
+    events = Md4c.events("> [!NOTE]\n> text\n\na[^n] [[Page]]\n\n[^n]: note\n\n| a |\n|:-:|\n| 1 |\n", flags)
+    detail = ->(kind, type) { events.find { |ev| ev[0] == kind && ev[1] == type }[2] }
+    assert_equal({ type: "note" }, detail.call(Md4c::ENTER_BLOCK, Md4c::BLOCK_ADMONITION))
+    assert_equal({ id: 1, ref_id: 1, label: "n" }, detail.call(Md4c::ENTER_SPAN, Md4c::SPAN_FOOTNOTE_REF))
+    assert_equal({ id: 1, ref_count: 1, label: "n" }, detail.call(Md4c::ENTER_BLOCK, Md4c::BLOCK_FOOTNOTE_DEF))
+    assert_equal({ target: "Page" }, detail.call(Md4c::ENTER_SPAN, Md4c::SPAN_WIKILINK))
+    assert_equal({ align: :center }, detail.call(Md4c::ENTER_BLOCK, Md4c::BLOCK_TH))
+  end
+
+  def test_events_report_a_nul_byte
+    texts = Md4c.events("a\0b\n").select { |ev| ev[0] == Md4c::TEXT }.map { |ev| ev[1] }
+    assert_equal [Md4c::TEXT_NORMAL, Md4c::TEXT_NULLCHAR, Md4c::TEXT_NORMAL], texts
+  end
+
+  def test_events_of_a_large_document_stay_intact_across_gc
+    text = "- *a* `b` [c](/d) ~~e~~\n" * 300
+    first = Md4c.events(text)
+    GC.start
+    second = Md4c.events(text)
+    assert first.size > 5000
+    assert_equal first, second
+    count = ->(kind) { first.select { |ev| ev[0] == kind }.size }
+    assert_equal count.call(Md4c::ENTER_BLOCK), count.call(Md4c::LEAVE_BLOCK)
+    assert_equal count.call(Md4c::ENTER_SPAN), count.call(Md4c::LEAVE_SPAN)
+  end
+
+  def test_rejects_flags_out_of_range
+    assert_raise(ArgumentError) { Md4c.to_html("a", -1) }
+    assert_raise(ArgumentError) { Md4c.events("a", 1 << 32) }
+    assert_raise(ArgumentError) { Md4c.to_html("a", 0, 1 << 32) }
+  end
+
   def test_events_follow_the_flags
     commonmark = Md4c.events("~~gone~~\n", Md4c::DIALECT_COMMONMARK)
     github = Md4c.events("~~gone~~\n", Md4c::DIALECT_GITHUB)

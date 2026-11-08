@@ -2,6 +2,7 @@
 #error "picoruby-md4c supports the mruby VM (PICORB_VM_MRUBY) only"
 #endif
 
+#include <limits.h>
 #include <string.h>
 
 #include "md4c.h"
@@ -209,12 +210,24 @@ on_text(MD_TEXTTYPE type, const MD_CHAR *text, MD_SIZE size, void *userdata)
   return 0;
 }
 
+static void
+check_args(mrb_state *mrb, mrb_value text, mrb_int flags, mrb_int html_flags)
+{
+  if (flags < 0 || (uint64_t)flags > UINT_MAX || html_flags < 0 || (uint64_t)html_flags > UINT_MAX) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "flags out of range");
+  }
+  if ((uint64_t)RSTRING_LEN(text) > UINT_MAX) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "text too long for md4c");
+  }
+}
+
 static mrb_value
 mrb_md4c_s_events(mrb_state *mrb, mrb_value klass)
 {
   mrb_value text;
   mrb_int flags = MD_DIALECT_GITHUB;
   mrb_get_args(mrb, "S|i", &text, &flags);
+  check_args(mrb, text, flags, 0);
 
   events_ctx ctx;
   ctx.mrb = mrb;
@@ -254,6 +267,7 @@ mrb_md4c_s_to_html(mrb_state *mrb, mrb_value klass)
   mrb_int flags = MD_DIALECT_GITHUB;
   mrb_int html_flags = 0;
   mrb_get_args(mrb, "S|ii", &text, &flags, &html_flags);
+  check_args(mrb, text, flags, html_flags);
 
   html_ctx ctx;
   ctx.mrb = mrb;
