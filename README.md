@@ -3,21 +3,24 @@
 [md4c](https://github.com/mity/md4c) (a CommonMark/GFM parser in C) for
 [PicoRuby](https://github.com/picoruby/picoruby).
 
-- `Md4c.events` returns md4c's callbacks as a flat array, for building your own tree or HTML.
 - `Md4c.to_html` renders HTML with md4c's own renderer (`md_html`).
+- `Md4c.events` returns md4c's callbacks as a flat array, for building your own tree or HTML.
 
 It builds on the mruby VM of PicoRuby (`PICORB_VM_MRUBY`): the POSIX host VM and the wasm builds.
 The mruby/c VM is not supported.
 
 ## Installation
 
+Add the gem to your build config (`MRuby::Build` or `MRuby::CrossBuild`), pinned to a commit of
+this repository:
+
 ```ruby
-conf.gem github: 'bash0C7/picoruby-md4c', checksum_hash: '<commit>'
+conf.gem github: 'bash0C7/picoruby-md4c', checksum_hash: '<commit of bash0C7/picoruby-md4c>'
 ```
 
-The gem fetches md4c from `https://github.com/mity/md4c.git` at the commit pinned in
-`mrbgem.rake` (v0.6.0) into `lib/md4c/` of the gem at build time. The build needs `git`
-and network access.
+At build time the gem fetches md4c from `https://github.com/mity/md4c.git` at the commit pinned in
+`mrbgem.rake`, into `lib/md4c/` of the gem, and compiles it with the gem. The build needs `git` and
+network access.
 
 ## Usage
 
@@ -42,10 +45,11 @@ Md4c.events("Hello *world*\n")
 
 | Method | Behavior |
 |---|---|
-| `Md4c.to_html(text, flags = DIALECT_GITHUB, html_flags = 0)` | HTML from `md_html`. `html_flags` takes `HTML_FLAG_*` |
-| `Md4c.events(text, flags = DIALECT_GITHUB)` | Array of events, in the order md4c calls back |
+| `Md4c.to_html(text, flags = DIALECT_GITHUB, html_flags = 0)` | HTML from `md_html`. `flags` takes `FLAG_*` and `DIALECT_*`, `html_flags` takes `HTML_FLAG_*` |
+| `Md4c.events(text, flags = DIALECT_GITHUB)` | Array of events, in the order md4c calls back. `flags` takes `FLAG_*` and `DIALECT_*` |
 
-Both raise `RuntimeError` when md4c fails.
+`text` is a UTF-8 String; anything else raises `TypeError`. Both methods raise `RuntimeError`
+when md4c fails.
 
 ### Events
 
@@ -65,7 +69,7 @@ Both raise `RuntimeError` when md4c fails.
 | `BLOCK_OL` | `tight`, `start`, `delimiter` |
 | `BLOCK_LI` | `task`, `checked` |
 | `BLOCK_H` | `level` |
-| `BLOCK_CODE` | `info`, `lang`, `fence` (`nil` for an indented block) |
+| `BLOCK_CODE` | `info`, `lang`, `fence` (`info`, `lang` and `fence` are `nil` for an indented block) |
 | `BLOCK_TABLE` | `col_count`, `head_row_count`, `body_row_count` |
 | `BLOCK_TH`, `BLOCK_TD` | `align` (`:left`, `:center`, `:right` or `nil`) |
 | `BLOCK_ADMONITION` | `type` |
@@ -76,48 +80,48 @@ Both raise `RuntimeError` when md4c fails.
 | `SPAN_WIKILINK` | `target` |
 | `SPAN_FOOTNOTE_REF` | `id`, `ref_id`, `label` |
 
-String details are the source text as md4c gives it: entities such as `&amp;` are not decoded.
+Counts and ids are Integers, flags are `true`/`false`, the rest are Strings or `nil`. String
+details are the source text as md4c gives it: entities such as `&amp;` are not decoded.
 
 ### Constants
 
-The constants keep md4c's names without the `MD_` prefix: `FLAG_*`, `DIALECT_COMMONMARK`,
-`DIALECT_GITHUB`, `HTML_FLAG_*`, `BLOCK_*`, `SPAN_*` and `TEXT_*` (see `md4c.h` and
-`md4c-html.h`).
+All constants are Integers named after md4c's without the `MD_` prefix: `FLAG_*`,
+`DIALECT_COMMONMARK`, `DIALECT_GITHUB`, `BLOCK_*`, `SPAN_*` and `TEXT_*` from
+[md4c.h](https://github.com/mity/md4c/blob/master/src/md4c.h), and `HTML_FLAG_VERBATIM_ENTITIES`,
+`HTML_FLAG_SKIP_UTF8_BOM` and `HTML_FLAG_XHTML` from
+[md4c-html.h](https://github.com/mity/md4c/blob/master/src/md4c-html.h). md4c.h also lists the
+flag each extension block or span needs (for example `FLAG_ADMONITIONS` for `BLOCK_ADMONITION`).
 
 ## Raw HTML
 
-`to_html` passes raw HTML in the input through to the output, as CommonMark specifies. For
-input you do not trust, add `FLAG_NOHTML` or sanitize the output.
+`to_html` passes raw HTML in the input through to the output, as CommonMark specifies. For input
+you do not trust, add `FLAG_NOHTML` or sanitize the output.
 
 ## picoruby-markdown
 
 PicoRuby ships [picoruby-markdown](https://github.com/picoruby/picoruby/tree/master/mrbgems/picoruby-markdown),
 a pure Ruby parser that covers a subset of Markdown with a small footprint, also on
-microcontrollers and the mruby/c VM. Use picoruby-md4c when you need full CommonMark/GFM
-and the mruby VM is available.
+microcontrollers and the mruby/c VM. Use picoruby-md4c when you need full CommonMark/GFM and the
+mruby VM is available.
 
-## Testing
+## Development
 
 ```
 rake test
 ```
 
-Fetches PicoRuby at a pinned commit into `vendor/picoruby`, builds a host VM with this gem
-(`build_config/test.rb`) and runs `test/` with
+Fetches PicoRuby at the commit pinned in `Rakefile` into `vendor/picoruby`, builds a host VM with
+this gem (`build_config/test.rb`) and md4c's `md2html` (`vendor/md2html`), and runs `test/` with
 [picoruby-picotest](https://github.com/picoruby/picoruby/tree/master/mrbgems/picoruby-picotest).
-`test/spec_test.rb` renders every example of md4c's spec files (`lib/md4c/test/*.txt`) with
-`to_html` and with md4c's `md2html` built from the same commit (`vendor/md2html`), and requires
-the two outputs to be byte for byte the same.
 
-To use a PicoRuby checkout you already have at the pinned commit instead of cloning, pass its
-path: `PICORUBY_SOURCE=/path/to/picoruby rake test` (copied without its `build/`).
-
-On macOS with Homebrew, the build links OpenSSL: set
-`LIBRARY_PATH="$(brew --prefix openssl@3)/lib"`.
+- To copy a PicoRuby checkout you already have at that commit instead of cloning:
+  `PICORUBY_SOURCE=/path/to/picoruby rake test`
+- On macOS with Homebrew, the build links OpenSSL: set
+  `LIBRARY_PATH="$(brew --prefix openssl@3)/lib"`
 
 ## License
 
 MIT (see `LICENSE`).
 
-md4c is MIT licensed, copyright Martin Mitáš and others (`lib/md4c/LICENSE.md`). A binary
-built with this gem contains md4c: include md4c's license text when you distribute it.
+md4c is MIT licensed, copyright Martin Mitáš and others (`lib/md4c/LICENSE.md`). A binary built
+with this gem contains md4c: include md4c's license text when you distribute it.
