@@ -15,7 +15,7 @@ Add the gem to your build config (`MRuby::Build` or `MRuby::CrossBuild`), pinned
 this repository:
 
 ```ruby
-conf.gem github: 'bash0C7/picoruby-md4c', checksum_hash: '<commit of bash0C7/picoruby-md4c>'
+conf.gem github: 'minishibakobo/picoruby-md4c', checksum_hash: '<commit of minishibakobo/picoruby-md4c>'
 ```
 
 At build time the gem fetches md4c from `https://github.com/mity/md4c.git` at the commit pinned in
