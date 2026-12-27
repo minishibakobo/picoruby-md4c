@@ -35,7 +35,7 @@ class SpecTest < Picotest::Test
 
   def examples(name)
     fence = "`" * 32
-    text = File.read(File.join(ENV["PICORUBY_MD4C_ROOT"], "lib", "md4c", "test", name))
+    text = File.read("lib/md4c/test/#{name}")
     found = []
     state = 0
     sections = ["", "", ""]
@@ -59,10 +59,9 @@ class SpecTest < Picotest::Test
   end
 
   def md2html(markdown, opts)
-    root = ENV["PICORUBY_MD4C_ROOT"]
-    input = File.join(root, "vendor", "spec-input.md")
+    input = "build/spec-input.md"
     File.open(input, "w") { |f| f.write(markdown) }
-    IO.popen("#{File.join(root, 'vendor', 'md2html')} #{opts.join(' ')} #{input}", "r") { |io| io.read }
+    IO.popen("build/md2html #{opts.join(' ')} #{input}", "r") { |io| io.read }
   end
 
   def failures(name)

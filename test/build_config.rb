@@ -1,4 +1,4 @@
-MRuby::Build.new('md4c-test') do |conf|
+MRuby::Build.new("md4c-test") do |conf|
   conf.toolchain :gcc
 
   conf.cc.defines << "PICORB_PLATFORM_POSIX"
@@ -11,14 +11,10 @@ MRuby::Build.new('md4c-test') do |conf|
 
   conf.picoruby
 
-  conf.linker.libraries << 'ssl'
-  conf.linker.libraries << 'crypto'
-
   conf.gembox "mruby-posix"
   conf.gembox "minimum"
   conf.gembox "core"
   conf.gembox "stdlib"
-  conf.gem core: 'picoruby-bin-picoruby'
-  conf.gem core: 'picoruby-picotest'
+  conf.gem core: "picoruby-picotest"
   conf.gem gemdir: File.expand_path("..", __dir__)
 end

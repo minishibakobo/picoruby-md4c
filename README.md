@@ -109,18 +109,19 @@ mruby VM is available.
 
 ## Development
 
+The tests need git, a C compiler and the CRuby in `.ruby-version`.
+
 ```
 rake test
 ```
 
-Fetches PicoRuby at the commit pinned in `Rakefile` into `vendor/picoruby`, builds a host VM with
-this gem (`build_config/test.rb`) and md4c's `md2html` (`vendor/md2html`), and runs `test/` with
-[picoruby-picotest](https://github.com/picoruby/picoruby/tree/master/mrbgems/picoruby-picotest).
+[picorake](https://github.com/minishibakobo/picorake) runs the same tasks. The first run fetches PicoRuby at the commit in
+`test/run.rb` and builds it with this gem (`test/build_config.rb`), and md4c's `md2html`, in `build/`. They are built again
+when the content of what they are made from changes. The tests run with
+[picoruby-picotest](https://github.com/picoruby/picoruby/tree/master/mrbgems/picoruby-picotest). `test/spec_test.rb` renders
+every example of md4c's own test files and compares the result with `md2html`.
 
-- To copy a PicoRuby checkout you already have at that commit instead of cloning:
-  `PICORUBY_SOURCE=/path/to/picoruby rake test`
-- On macOS with Homebrew, the build links OpenSSL: set
-  `LIBRARY_PATH="$(brew --prefix openssl@3)/lib"`
+`bundle install` and `rake lint` check the code that CRuby runs with RuboCop's Lint.
 
 ## License
 
