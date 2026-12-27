@@ -4,7 +4,7 @@ MRuby::Gem::Specification.new('picoruby-md4c') do |spec|
   spec.summary = 'md4c (CommonMark/GFM parser) binding for PicoRuby'
 
   md4c_repo = "https://github.com/mity/md4c.git"
-  md4c_commit = "7fc1815a5eeba2af7d6120a76202bf59f3b6e6e4"
+  md4c_commit = "f9e5eb232b95b737373ae706648cb75bd259ed1a"
   md4c_dir = "#{dir}/lib/md4c"
 
   unless File.directory?("#{md4c_dir}/.git") &&
